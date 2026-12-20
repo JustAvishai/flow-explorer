@@ -1,17 +1,38 @@
 # Flow Explorer
 
-Explore a local codebase from an entry point or the symbol under your cursor. Each arrow links to the call, import, event binding, or configuration line that establishes the connection.
+Follow a local codebase from an entry point to the functions and services it reaches. Select a node to open its definition, or select an arrow to open the line that connects two nodes. The extension builds the map locally without LLM calls.
 
-## Use in VS Code
+![Flow Explorer's Diagram view showing Program.Main calling OrderService.Dispatch, which calls OrderStore.Save](docs/screenshots/diagram.png)
 
-1. Download the `.vsix` asset from the [latest release](https://github.com/JustAvishai/flow-explorer/releases/latest). In the VS Code Command Palette, run **Extensions: Install from VSIX…** and select the downloaded file.
-2. Open a local project and click the **Flow Explorer** branching diagram icon in the Activity Bar. You can also run **Flow Explorer: Explore Code Flow**. In a monorepo, right-click a subfolder in Explorer to narrow the scan.
-3. The sidebar lists the suggested entry points. Select one to show its diagram. Expand its arrows to browse outgoing connections and select a child to open its definition. Use the search icon or the diagram’s starting-point picker to find another symbol by name or file path.
-4. **Diagram** draws a directed map of the selected entry. Select a node to open its source or **Explore calls**. Select an arrow label to see the call sites and conditions behind it. **Fit to width** fits a wide diagram in a split editor.
-5. In **Drill Down**, click **Trace** beside an arrow to reveal the calls behind that branch. The final function’s **Also calls** links open helper definitions. Click a numbered step to open its call site, or use **Calls** to expand its outgoing connections.
-6. **Overview** shows all individual connections from the entry point, including calls, declarations, and configuration links.
+## Install and open
 
-To start inside a specific function, place the caret in its saved source and run **Flow Explorer: Explore Flow from Cursor** from the editor context menu or the Command Palette.
+1. Download the `.vsix` asset from the [latest GitHub release](https://github.com/JustAvishai/flow-explorer/releases/latest).
+2. In desktop VS Code, open the Command Palette (`Cmd+Shift+P` on macOS or `Ctrl+Shift+P` on Windows and Linux). Run **Extensions: Install from VSIX…** and choose the downloaded file.
+3. Open a local folder and click the **Flow Explorer** icon in the Activity Bar, or run **Flow Explorer: Explore Code Flow**. The installation applies across projects in that VS Code profile. To scan just one package in a monorepo, right-click its folder in Explorer and choose **Explore Code Flow**.
+
+## Walk through a flow
+
+The screenshots use Flow Explorer 0.3.2 and a small C# project. To try the version in this checkout, see [Develop locally](#develop-locally).
+
+### Choose an entry point
+
+Click **Entry point** above the diagram to see suggested starting points. In the example, choose `Program.Main()`. Type a symbol name or file path to search beyond the suggestions. You can also start from a saved source file by placing the caret inside a method and running **Flow Explorer: Explore Flow from Cursor**.
+
+![The Choose a starting point picker suggests Program.Main() in Program.cs](docs/screenshots/starting-point.png)
+
+### Follow a call into source
+
+In **Diagram**, follow the arrow from `OrderService.Dispatch` to `OrderStore.Save`. Click its **calls** label to open the call site beside the diagram. Click the **OrderStore.Save** node to open the method definition instead.
+
+The same connection is available in **Drill Down**. Expand the chevron beside `OrderService.Dispatch`, then click **calls** above `OrderStore.Save`. VS Code selects `OrderStore.Save(orderId)` on line 5 of `OrderService.cs`.
+
+![Drill Down shows the selected call to OrderStore.Save, with the call site highlighted on line 5 of OrderService.cs in the adjacent editor](docs/screenshots/drill-down-source.png)
+
+| View | When to use it |
+| --- | --- |
+| **Diagram** | See the direction of the flow and where branches lead. Select a node and choose **Start here** to make it the new entry point. |
+| **Drill Down** | Follow one branch at a time. When an arrow summarizes several calls, **Trace** reveals the intermediate steps. **Also calls** links to helper definitions. |
+| **Overview** | Browse individual calls, declarations, imports, and configuration connections from the selected entry. |
 
 ## What the map can trace
 
@@ -21,6 +42,7 @@ To start inside a specific function, place the caret in its saved source and run
 | Node and frontend package manifests | Literal npm launch scripts and aliases, package mains, CLI binaries, explicit export targets, and common Vite and Create React App launches. Nested packages are indexed separately. |
 | Python and Terraform | Python module and function entry points, local Python calls, FastAPI routes, and supported Google Cloud Pub/Sub, Cloud Run, and BigQuery connections. This analyzer needs Python 3.9+ on the extension host. |
 | Containerized Python backends | Literal Dockerfile launches for Uvicorn, Python modules, and AWS Lambda Python handlers. FastAPI router mounts supply the full request paths. Same-origin JavaScript fetch calls and local wrappers that forward a URL can link to a unique matching mounted route. |
+| C#, Go, and Rust | Install **C#** (Microsoft), **Go** with `gopls`, or **rust-analyzer** in the VS Code profile that runs Flow Explorer. Open the project folder and let the language server index it. If the first scan shows only files, run **Flow Explorer: Refresh Flow Map** after indexing. |
 | Other source languages | The extension reads document symbols and outgoing calls from the installed VS Code language providers. An outline-only provider gives file and declaration navigation. With neither feature, you can still open source files from the map. |
 
 JavaScript and TypeScript analysis ships with the extension and works offline without Python or an npm install in the project. The bundled analyzers read saved source and configuration. They do not run project scripts. Other languages use the providers enabled in your VS Code environment.
@@ -33,6 +55,12 @@ The Diagram view uses the bundled Archify 3.4.0 architecture renderer. Flow Expl
 
 ## Develop locally
 
-Open this extension's folder in desktop VS Code and press **F5**. In the Extension Development Host, open the project you want to inspect. Run the local analyzer regression suite with `npm test` using Node 20 or later.
+Open this extension's folder in desktop VS Code and press **F5**. In the Extension Development Host, open the project you want to inspect. To install this checkout in your regular VS Code profile, build a VSIX from the repository root, then use **Extensions: Install from VSIX…** to install the generated file.
+
+```sh
+npx @vscode/vsce package --no-dependencies --skip-license
+```
+
+Run the JavaScript regression suite with `npm test` using Node 20 or later. Run the Python analyzer tests with `python3 tests/backend_test.py`.
 
 The bundled TypeScript compiler is version 6.0.3. Its license and third-party notices are included in `vendor/typescript/`.

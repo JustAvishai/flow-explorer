@@ -4,6 +4,7 @@
   "description": "Explore JavaScript, TypeScript, Python and language-provider call graphs with source navigation.",
   "version": "0.3.2",
   "publisher": "local-workbench",
+  "repository": { "type": "git", "url": "https://github.com/JustAvishai/flow-explorer.git" },
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Visualization", "Other"],
   "keywords": ["call graph", "JavaScript", "TypeScript", "Python", "call hierarchy"],
