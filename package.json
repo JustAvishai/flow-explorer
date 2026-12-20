@@ -2,7 +2,7 @@
   "name": "flow-explorer",
   "displayName": "Flow Explorer",
   "description": "Explore JavaScript, TypeScript, Python and language-provider call graphs with source navigation.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "publisher": "local-workbench",
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Visualization", "Other"],

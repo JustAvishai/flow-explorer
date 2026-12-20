@@ -38,6 +38,17 @@ test('library suggestions favor functions exported by the public index and omit 
   assert.deepEqual(suggestEntries(g),['track']);
 });
 
+test('C# Main signatures replace the file suggestion once the method is indexed', () => {
+  const file = n('file','file','Program.cs','src/Program.cs');
+  const decoys = ['Program.MainAsync()', 'Program.main()', 'Program.Visit(App.Main)'].map((label, i) =>
+    n('helper' + i, 'function', label, file.path, i + 6));
+  assert.deepEqual(suggestEntries(graph([file, ...decoys], [])), ['file']);
+  for (const label of ['App.Program.Main()', 'Program.Main(string[] args) : int', 'Main']) {
+    const method = n('method', 'function', label, file.path, 3);
+    assert.deepEqual(suggestEntries(graph([file, ...decoys, method], [])), ['method']);
+  }
+});
+
 test('selecting search results and clearing a query preserve a short default with bounded results', () => {
   const nodes = Array.from({length:95},(_,i)=>n(String(i),'endpoint','GET /route'+i,'app.py',i+1));
   const g = graph(nodes,[]);

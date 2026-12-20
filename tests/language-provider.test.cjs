@@ -110,6 +110,31 @@ test('qualified symbols, authentic outgoing sites, local boundaries and recursiv
   assert.equal(graph.nodes.filter(n=>n.label.includes('run')).length, 1);
 });
 
+test('Roslyn outline and call hierarchy resolve to the same selectable Main method', async t => {
+  const start = symbol('Main(string[]) : void', 5, range(2,2,5,1), range(2,16,2,20));
+  const run = symbol('Run() : void', 5, range(7,2,8,1), range(7,16,7,19));
+  const program = symbol('Program', 4, range(0,0,9,1), range(0,6,0,13), [start, run]);
+  const fx = await fixture(t, (cmd, args, root) => {
+    const file = path.join(root, 'Program.cs');
+    const call = (s, name) => ({...item(s, file), name});
+    if (cmd.endsWith('executeDocumentSymbolProvider')) return [program];
+    if (cmd.endsWith('prepareCallHierarchy')) return args[1].line === 2
+      ? [call(start, 'Program.Main(string[])')] : [call(run, 'Program.Run()')];
+    return args[0].name === 'Program.Main(string[])'
+      ? [{to:call(run, 'Program.Run()'), fromRanges:[range(4,4,4,7)]}] : [];
+  });
+  await fs.writeFile(path.join(fx.root, 'Program.cs'), '\n'.repeat(10));
+  fx.fake.workspace.openTextDocument = async () => ({languageId:'csharp', lineCount:11});
+  const graph = await fx.analyze(fx.root, ['Program.cs']);
+  const {suggestEntries} = require('../entry-picker');
+  const [entry] = suggestEntries(graph);
+  assert.deepEqual(graph.nodes.filter(n => n.kind === 'function').map(n => n.label).sort(),
+    ['Program.Main(string[])', 'Program.Run()']);
+  assert.equal(graph.nodes.find(n => n.id === entry).label, 'Program.Main(string[])');
+  assert.ok(graph.edges.some(e => e.from === entry && e.label === 'calls' && e.line === 5));
+  assert.ok(graph.edges.some(e => e.from === graph.nodes.find(n => n.label === 'Program').id && e.to === entry));
+});
+
 test('cursor prepares calls directly when the file has no outline and preserves its leaf', async t => {
   const fx = await fixture(t, (cmd,args,root) => {
     if (cmd.endsWith('prepareCallHierarchy') && path.basename(args[0].fsPath)==='focus.acme' && args[1].character===5) {

@@ -167,13 +167,19 @@ async function analyzeWithProviders(root, paths, options = {}) {
     // name. Join only across different features at the exact same selection.
     const anchored = anchors.get(anchor) || [];
     if (!stored) stored = anchored.find(candidate => candidate.outlineName === name || candidate.hierarchyName === name);
-    const sameName = candidate => candidate.name.split('(')[0].trim() === name.split('(')[0].trim();
+    const csharpMethod = f.language === 'csharp' && item.kind === vscode.SymbolKind.Method;
+    // Roslyn qualifies the call hierarchy name and adds a return type in the outline.
+    const stem = text => {
+      const head = text.split('(', 1)[0].trim();
+      return csharpMethod ? head.slice(head.lastIndexOf('.') + 1) : head;
+    };
     const other = anchored.length === 1 ? anchored[0] : undefined;
-    if (!stored && other && sameName(other) && (isOutline ? !other.outlineName : !other.hierarchyName)) {
+    if (!stored && other && stem(other.name) === stem(name) && (isOutline ? !other.outlineName : !other.hierarchyName)) {
       stored = other;
     }
     const qualifiers = parent ? nodes.get(parent)?.label : item.containerName;
-    const label = qualifiers ? qualifiers + '.' + name : name;
+    const displayName = isOutline && csharpMethod ? name.replace(/\)\s*:\s*.+$/s, ')') : name;
+    const label = qualifiers ? qualifiers + '.' + displayName : displayName;
     if (!stored) {
       if (symbols.size >= MAX_SYMBOLS) { partial(); return; }
       const id = key.replace('provider:file:', 'provider:symbol:');

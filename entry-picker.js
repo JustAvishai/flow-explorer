@@ -9,6 +9,11 @@ function auxiliary(file) {
     || /(?:^|[./_-])(?:spec|test|smoke|benchmark|stories|mock|mockup|preview|config)(?:[./_-]|$)/i.test(path.basename(file));
 }
 
+function isCSharpMain(n) {
+  return n.kind === 'function' && /\.cs$/i.test(n.path)
+    && /(?:^|\.)Main$/.test(n.label.split('(', 1)[0].trimEnd());
+}
+
 function suggestEntries(graph) {
   const nodes = new Map(graph.nodes.map(n => [n.id, n]));
   const incoming = new Map(), downstream = new Set(), bootstrap = new Set(), api = new Map();
@@ -35,6 +40,7 @@ function suggestEntries(graph) {
   const all = [...new Set([...graph.entries, ...bootstrap, ...api.keys()])].map(id => nodes.get(id)).filter(Boolean);
   const production = all.filter(n => !auxiliary(n.path));
   const choices = production.length ? production : all;
+  const csharpMainFiles = new Set(choices.filter(isCSharpMain).map(n => n.path));
   const fileOrder = (a, b) => a.path.split('/').length - b.path.split('/').length
     || a.path.localeCompare(b.path) || a.line - b.line || a.label.localeCompare(b.label);
   function importance(n) {
@@ -47,10 +53,11 @@ function suggestEntries(graph) {
       return reachesService.has(n.id) && !downstream.has(n.id) ? 0 : 3;
     }
     if (bootstrap.has(n.id)) return 1;
-    if (n.kind === 'function' && /(?:^|[.:])(?:main|__main__|cli)$/i.test(n.label)) {
+    if (isCSharpMain(n) || (n.kind === 'function' && /(?:^|[.:])(?:main|__main__|cli)$/i.test(n.label))) {
       return /(?:^|\/)(?:scripts|tools|migrations)\//i.test(n.path) ? 5 : 2;
     }
-    if (['file','module'].includes(n.kind) && /^(?:main|server|program)\.[^.]+$/i.test(path.basename(n.path))) return 2;
+    if (['file','module'].includes(n.kind) && !csharpMainFiles.has(n.path)
+      && /^(?:main|server|program)\.[^.]+$/i.test(path.basename(n.path))) return 2;
     return Infinity;
   }
   const starts = choices.filter(n => Number.isFinite(importance(n)));
