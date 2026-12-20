@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{CSP_SOURCE}}; script-src 'nonce-{{NONCE}}'; base-uri 'none'; form-action 'none';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flow Explorer</title>
+  <link rel="stylesheet" href="{{STYLE_URI}}">
+</head>
+<body>
+  <header class="app-header">
+    <span class="app-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M9 12h2a2 2 0 0 0 2-2V8a2 2 0 0 1 2-2m-6 6h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2"/></svg>
+    </span>
+    <h1>Flow Explorer</h1>
+    <span id="workspace" class="workspace"></span>
+    <button id="refresh" class="icon-button" title="Rescan workspace" aria-label="Rescan workspace">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.3 7.4A7 7 0 0 1 18 7l2 3M4 14l2 3a7 7 0 0 0 11.7-.4"/></svg>
+    </button>
+  </header>
+  <main>
+    <div class="controls">
+      <div class="entry-control">
+        <label for="entry">Entry point</label>
+        <button id="entry" type="button" aria-haspopup="dialog" disabled><span id="entry-name">Scanning workspace…</span><span aria-hidden="true">⌄</span></button>
+      </div>
+      <div class="mode-control">
+        <span id="view-label">View</span>
+        <div class="segment" role="group" aria-labelledby="view-label">
+          <button id="archify" type="button" aria-pressed="true" title="Show a diagram of the selected entry point">Diagram</button>
+          <button id="overview" type="button" aria-pressed="false" title="Trace the calls behind each branch">Drill Down</button>
+          <button id="calls" type="button" aria-pressed="false" title="Browse all calls, declarations, and configuration connections">Overview</button>
+        </div>
+      </div>
+    </div>
+    <details id="warnings" class="warnings" hidden><summary></summary><ul></ul></details>
+    <section id="canvas" class="canvas" tabindex="-1" aria-label="Directed flow graph">
+      <div id="graph-content"><p class="empty">Scanning workspace…</p></div>
+    </section>
+  </main>
+  <aside id="inspector" aria-label="Selected source" hidden>
+    <div class="inspector-head">
+      <h2 id="inspect-type">Source</h2>
+      <button id="close-inspector" class="icon-button" title="Close source details" aria-label="Close source details">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="inspect-content"></div>
+  </aside>
+  <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+  <script nonce="{{NONCE}}" src="{{MAP_URI}}"></script>
+  <script nonce="{{NONCE}}" src="{{SCRIPT_URI}}"></script>
+</body>
+</html>

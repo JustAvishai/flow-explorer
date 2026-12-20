@@ -1,0 +1,56 @@
+{
+  "name": "flow-explorer",
+  "displayName": "Flow Explorer",
+  "description": "Explore JavaScript, TypeScript, Python and language-provider call graphs with source navigation.",
+  "version": "0.3.1",
+  "publisher": "local-workbench",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Visualization", "Other"],
+  "keywords": ["call graph", "JavaScript", "TypeScript", "Python", "call hierarchy"],
+  "main": "./extension.js",
+  "scripts": { "test": "node --test tests/javascript.test.cjs tests/package-entries.test.cjs tests/language-provider.test.cjs tests/entry-picker.test.cjs tests/http-requests.test.cjs tests/flow-tree.test.cjs tests/archify.test.cjs" },
+  "activationEvents": ["onStartupFinished"],
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": { "supported": true }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "flow-explorer", "title": "Flow Explorer", "icon": "media/activity-flow.svg" }]
+    },
+    "views": {
+      "flow-explorer": [{ "id": "flowExplorer.launcher", "name": "Entry Points" }]
+    },
+    "viewsWelcome": [
+      { "view": "flowExplorer.launcher", "contents": "[Open Folder](command:vscode.openFolder)", "when": "workspaceFolderCount == 0" }
+    ],
+    "commands": [
+      { "command": "flowExplorer.chooseEntry", "category": "Flow Explorer", "title": "Find Starting Point", "icon": "$(search)" },
+      { "command": "flowExplorer.open", "category": "Flow Explorer", "title": "Explore Code Flow", "icon": "$(type-hierarchy)" },
+      { "command": "flowExplorer.fromCursor", "category": "Flow Explorer", "title": "Explore Flow from Cursor" },
+      { "command": "flowExplorer.refresh", "category": "Flow Explorer", "title": "Refresh Flow Map", "icon": "$(refresh)" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "flowExplorer.chooseEntry", "when": "view == flowExplorer.launcher && flowExplorer.hasPanel", "group": "navigation" },
+        { "command": "flowExplorer.open", "when": "view == flowExplorer.launcher && !flowExplorer.hasPanel && workspaceFolderCount != 0", "group": "navigation" }
+      ],
+      "editor/context": [{ "command": "flowExplorer.fromCursor", "when": "resourceScheme == file", "group": "navigation@99" }],
+      "explorer/context": [{ "command": "flowExplorer.open", "when": "explorerResourceIsFolder && resourceScheme == file", "group": "navigation@99" }],
+      "commandPalette": [
+        { "command": "flowExplorer.refresh", "when": "flowExplorer.hasPanel" },
+        { "command": "flowExplorer.chooseEntry", "when": "flowExplorer.hasPanel" }
+      ]
+    },
+    "configuration": {
+      "title": "Flow Explorer",
+      "properties": {
+        "flowExplorer.openOnStartup": {
+          "type": "boolean", "default": false, "scope": "window",
+          "description": "Open the flow diagram when this workspace opens."
+        }
+      }
+    }
+  }
+}
